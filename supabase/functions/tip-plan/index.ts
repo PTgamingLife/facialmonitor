@@ -8,7 +8,7 @@ import {
 } from "../_shared/tip-schema.ts";
 
 const PLAN_SECRET_HASH = Deno.env.get("HEALTHBOT_TIP_PLAN_SECRET_SHA256") ?? "";
-const OPENAI_KEY = Deno.env.get("OPENAI_API_KEY") ?? Deno.env.get("HEALTHBOT_OPENAI_KEY") ?? "";
+const OPENAI_KEY = Deno.env.get("HEALTHBOT_OPENAI_KEY") ?? Deno.env.get("OPENAI_API_KEY") ?? "";
 const MODEL = Deno.env.get("HEALTHBOT_OPENAI_MODEL") ?? "gpt-4.1-mini";
 const ADMIN_LINE_ID = Deno.env.get("HEALTHBOT_ADMIN_LINE_USER_ID") ?? "";
 const SOURCE_URLS = (Deno.env.get("HEALTHBOT_TIP_SOURCE_URLS") ?? [

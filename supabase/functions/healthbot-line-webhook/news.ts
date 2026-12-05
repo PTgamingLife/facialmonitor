@@ -26,7 +26,7 @@ import {
   kindOf, responseText, RISK_WORDS, singleSchema, TIP_INSTRUCTIONS, TipDraft,
 } from "../_shared/tip-schema.ts";
 
-const OPENAI_KEY = Deno.env.get("OPENAI_API_KEY") ?? Deno.env.get("HEALTHBOT_OPENAI_KEY") ?? "";
+const OPENAI_KEY = Deno.env.get("HEALTHBOT_OPENAI_KEY") ?? Deno.env.get("OPENAI_API_KEY") ?? "";
 const MODEL = Deno.env.get("HEALTHBOT_OPENAI_MODEL") ?? "gpt-4.1-mini";
 
 /** 網頁抓多少就夠寫一則衛教。再多只是讓 token 變貴、讓雜訊變多。 */

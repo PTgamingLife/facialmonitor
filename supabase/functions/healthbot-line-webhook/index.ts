@@ -2,11 +2,16 @@
 //
 // 部署(facialmonitor 專案 wcemkmwrlvijxxwybrgs):
 //   supabase link --project-ref wcemkmwrlvijxxwybrgs
-//   supabase functions deploy line-webhook --no-verify-jwt
+//   supabase functions deploy healthbot-line-webhook --no-verify-jwt
 //     ↑ LINE 不會帶 Supabase JWT,一定要關掉 JWT 驗證
 //
 // Webhook URL:
-//   https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/line-webhook
+//   https://<project-ref>.supabase.co/functions/v1/healthbot-line-webhook
+//
+// 為什麼叫 healthbot-line-webhook 而不是 line-webhook:
+//   健康 Bot 要搬到 heart-cards 專案(hhcubvixldieuwdeqnwc),那邊已經有一支
+//   別的產品在用的 line-webhook。函式名稱在整個專案是共用的,同名部署會直接
+//   蓋掉對方、讓那個 LINE 機器人當場壞掉。加前綴是唯一安全的做法。
 //
 // 需要的 secrets(這個專案跑多套 App,一律加 HEALTHBOT_ 前綴避免撞名):
 //   HEALTHBOT_LINE_SECRET / HEALTHBOT_LINE_TOKEN / HEALTHBOT_APP_URL

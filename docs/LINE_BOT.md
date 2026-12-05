@@ -5,7 +5,7 @@
 
 - **Supabase 專案**:`wcemkmwrlvijxxwybrgs`(與 `sb_users` 同一個庫)
 - **LINE Channel ID**:`2008604370`(沿用原本翻譯 bot 那個 channel)
-- **Webhook URL**:`https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/line-webhook`
+- **Webhook URL**:`https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/healthbot-line-webhook`
 
 > ⚠️ **翻譯 bot 會停用**。一個 channel 只能有一個 webhook URL,改指到這裡之後,
 > 原本 `mainwork/line-translate-bot` 的「嘿嘿 翻譯」在群組就不會有反應。
@@ -112,7 +112,7 @@ supabase secrets set HEALTHBOT_SETUP_KEY=一組夠長的隨機字串
 # supabase secrets set HEALTHBOT_ANTHROPIC_KEY=你的_anthropic_key
 
 # LINE 不會帶 Supabase JWT,這支一定要關掉 JWT 驗證
-supabase functions deploy line-webhook --no-verify-jwt
+supabase functions deploy healthbot-line-webhook --no-verify-jwt
 
 # 這兩支只給後台/排程呼叫,保留 JWT 驗證
 supabase functions deploy score-settle
@@ -133,7 +133,7 @@ supabase functions deploy line-broadcast
 > secrets 不跨專案,一定要設在 `wcemkmwrlvijxxwybrgs`。
 
 部署完回 LINE 後台 **Messaging API → Webhook URL** 貼上
-`https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/line-webhook`,
+`https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/healthbot-line-webhook`,
 按 **Verify**,並把 **Use webhook** 打開。
 
 ---
@@ -374,7 +374,7 @@ Vault 值必須分別與 Edge Function secrets 對應。migration 會建立三�
 ## 安全部署順序
 
 1. 先建立 Edge secrets 與 Vault secrets。
-2. 部署 `tip-plan`、`tip-push`、`line-webhook`。
+2. 部署 `tip-plan`、`tip-push`、`healthbot-line-webhook`。
 3. 套用 migration。
 4. 用 `tip-push` 的 `{ "mode": "preview" }` 檢查收件人數與 Flex JSON；不會送出。
 5. 手動產一批草稿，確認草稿在未核准時無法由公開 API 讀到。
