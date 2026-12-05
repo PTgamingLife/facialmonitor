@@ -13,6 +13,16 @@ on:
         description: '只部署這一支(留空 = 全部)'
         required: false
         default: ''
+      project_ref:
+        # 搬遷期間用:手動部署時可以選目標專案。用 choice 限定只有這兩個,
+        # 打錯字部署到別人的專案是無法挽回的(函式名稱在專案內共用,會蓋掉同名函式)。
+        description: '目標 Supabase 專案(搬遷期間用)'
+        type: choice
+        required: false
+        default: wcemkmwrlvijxxwybrgs
+        options:
+          - wcemkmwrlvijxxwybrgs   # 舊:Healthy_with_handsomeguy(孟買)
+          - hhcubvixldieuwdeqnwc   # 新:heart-cards(東京)
   push:
     branches: [ main ]
     paths:
@@ -24,7 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      PROJECT_REF: wcemkmwrlvijxxwybrgs
+      # push 觸發時 inputs 是空的,一律落在舊專案;切換完成後把這裡的預設改成新專案。
+      PROJECT_REF: ${{ github.event.inputs.project_ref || 'wcemkmwrlvijxxwybrgs' }}
 
     steps:
       - name: ✅ 取得程式碼
