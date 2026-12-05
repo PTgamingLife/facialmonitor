@@ -10,7 +10,7 @@
  */
 
 const ADMIN_LIFF_ID = '2011132698-98s0OfPc';   // 管理中心(Full)
-const API = 'https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/admin-api';
+const API = 'https://hhcubvixldieuwdeqnwc.supabase.co/functions/v1/admin-api';
 
 const $ = (id) => document.getElementById(id);
 const val = (id) => $(id).value.trim();

@@ -10,7 +10,7 @@
 //   supabase functions deploy richmenu-setup --no-verify-jwt
 //
 // 呼叫(瀏覽器直接開就行):
-//   https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/richmenu-setup?key=<HEALTHBOT_SETUP_KEY>
+//   https://hhcubvixldieuwdeqnwc.supabase.co/functions/v1/richmenu-setup?key=<HEALTHBOT_SETUP_KEY>
 //   加 &dry=1 只印出要送的座標,不動 LINE 上的任何東西
 //   加 &ref=<branch> 讀別的分支的設定與底圖(預設 main)
 //

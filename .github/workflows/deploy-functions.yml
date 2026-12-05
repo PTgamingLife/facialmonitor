@@ -19,7 +19,7 @@ on:
         description: '目標 Supabase 專案(搬遷期間用)'
         type: choice
         required: false
-        default: wcemkmwrlvijxxwybrgs
+        default: hhcubvixldieuwdeqnwc
         options:
           - wcemkmwrlvijxxwybrgs   # 舊:Healthy_with_handsomeguy(孟買)
           - hhcubvixldieuwdeqnwc   # 新:heart-cards(東京)
@@ -34,8 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      # push 觸發時 inputs 是空的,一律落在舊專案;切換完成後把這裡的預設改成新專案。
-      PROJECT_REF: ${{ github.event.inputs.project_ref || 'wcemkmwrlvijxxwybrgs' }}
+      # 2026-12 起健康 Bot 搬到 heart-cards。push 觸發時 inputs 是空的,落在新專案。
+      PROJECT_REF: ${{ github.event.inputs.project_ref || 'hhcubvixldieuwdeqnwc' }}
 
     steps:
       - name: ✅ 取得程式碼
@@ -94,11 +94,18 @@ jobs:
           # 一定要 --no-verify-jwt,否則會在進到函式自己的驗簽之前就被擋掉。
           NO_JWT="healthbot-line-webhook richmenu-setup liff-auth payment-fulfill tip-plan tip-push challenge-push line-broadcast admin-api"
           ONLY="${{ github.event.inputs.only }}"
+          # heart-cards 是免費方案,函式數量有上限(已滿)。這兩支在新專案先不部署:
+          #   payment-fulfill —— 付款暫停中,等付款伺服器的結帳金鑰與回呼網址處理好再上
+          #   score-settle    —— 從來沒有排程在呼叫它
+          # 不跳過的話,部署到第一支新函式就會 402 撞上限,整批中斷、排在後面的都更新不了。
+          SKIP=""
+          [ "$PROJECT_REF" = "hhcubvixldieuwdeqnwc" ] && SKIP="payment-fulfill score-settle"
 
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             [ "$name" = "_shared" ] && continue
             if [ -n "$ONLY" ] && [ "$ONLY" != "$name" ]; then continue; fi
+            if echo " $SKIP " | grep -q " $name "; then echo "── $name(跳過:見上方 SKIP 說明)"; continue; fi
 
             # --yes 不能省:CLI 新版把部署改成要互動確認,
             # 而 Actions 的 stdout 不是終端機,它會直接停在
