@@ -36,7 +36,10 @@ serve(async (req) => {
       return json({ error: "缺少圖片資料" }, 400);
     }
 
-    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    // 先讀 HEALTHBOT_ 專屬名稱,再退回通用名稱 —— 與 _shared/claude.ts 同一套規則。
+    // 同一個 Supabase 專案裡的環境變數是所有產品共用的,通用名稱可能屬於別的產品。
+    const ANTHROPIC_API_KEY = Deno.env.get("HEALTHBOT_ANTHROPIC_KEY")
+      ?? Deno.env.get("ANTHROPIC_API_KEY");
     if (!ANTHROPIC_API_KEY) {
       return json({ error: "API Key 未設定" }, 500);
     }
