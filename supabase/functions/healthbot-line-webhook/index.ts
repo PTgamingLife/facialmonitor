@@ -1,7 +1,7 @@
 // LINE AI 健康顧問 Bot — 主 webhook
 //
-// 部署(facialmonitor 專案 wcemkmwrlvijxxwybrgs):
-//   supabase link --project-ref wcemkmwrlvijxxwybrgs
+// 部署(heart-cards 專案 hhcubvixldieuwdeqnwc):
+//   supabase link --project-ref hhcubvixldieuwdeqnwc
 //   supabase functions deploy healthbot-line-webhook --no-verify-jwt
 //     ↑ LINE 不會帶 Supabase JWT,一定要關掉 JWT 驗證
 //

@@ -5,7 +5,7 @@
 
 - **Supabase 專案**:`wcemkmwrlvijxxwybrgs`(與 `sb_users` 同一個庫)
 - **LINE Channel ID**:`2008604370`(沿用原本翻譯 bot 那個 channel)
-- **Webhook URL**:`https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/healthbot-line-webhook`
+- **Webhook URL**:`https://hhcubvixldieuwdeqnwc.supabase.co/functions/v1/healthbot-line-webhook`
 
 > ⚠️ **翻譯 bot 會停用**。一個 channel 只能有一個 webhook URL,改指到這裡之後,
 > 原本 `mainwork/line-translate-bot` 的「嘿嘿 翻譯」在群組就不會有反應。
@@ -133,7 +133,7 @@ supabase functions deploy line-broadcast
 > secrets 不跨專案,一定要設在 `wcemkmwrlvijxxwybrgs`。
 
 部署完回 LINE 後台 **Messaging API → Webhook URL** 貼上
-`https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/healthbot-line-webhook`,
+`https://hhcubvixldieuwdeqnwc.supabase.co/functions/v1/healthbot-line-webhook`,
 按 **Verify**,並把 **Use webhook** 打開。
 
 ---
@@ -153,7 +153,7 @@ supabase functions deploy line-broadcast
 底圖 push 到 main 之後,瀏覽器開:
 
 ```
-https://wcemkmwrlvijxxwybrgs.supabase.co/functions/v1/richmenu-setup?key=<HEALTHBOT_SETUP_KEY>&dry=1
+https://hhcubvixldieuwdeqnwc.supabase.co/functions/v1/richmenu-setup?key=<HEALTHBOT_SETUP_KEY>&dry=1
 ```
 
 確認座標沒問題就拿掉 `&dry=1` 再開一次。
