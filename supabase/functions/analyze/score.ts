@@ -1,4 +1,13 @@
-// 健康分數計算 — v3
+// 健康分數計算 — v5
+//
+// v5 改動:總分與各診小計改用換算曲線(toScore),不再是「平均 × 10」。
+//   v4 上線後實測 5 次、75 個單項:分布 4–8,AI 一次都沒給過 9、10,
+//   總分卡在 63–69。prompt 已明寫「描述正常就給 9」仍然不給,再改 prompt 效果不可預期。
+//   所以單項分數照舊,只改「單項平均 → 0-100」的換算,目標是一般人落在 75 左右:
+//     平均 ≤5 → 跟以前一樣 ×10(有明顯狀況的人不加分)
+//     5→7 拉開(5=50、7=80),7→8 = 80→87,8→10 = 87→100
+//   v4 那 5 筆套新曲線:63/67/68/68/69 → 70/76/77/77/78,平均 67 → 75.6。
+//   ⚠️ 換算變了等於換尺,SCORE_VERSION 跳 5,migration 同步改 current_score_version()。
 //
 // 設計原則:
 //   AI 只負責「看圖給每一項 1-10 分」,總分一律由這裡算。
@@ -34,7 +43,20 @@
 //      (它的註解寫得很清楚:「不然是拿兩把尺相減」)。
 //      不跳號的話,舊基準會對上新分數,有人憑空「進步」,獎勵誤發。
 
-export const SCORE_VERSION = 4;
+export const SCORE_VERSION = 5;
+
+/** 單項平均(1-10)→ 分數(0-100)的換算節點,中間線性內插。見檔頭 v5。 */
+const CURVE: Array<[number, number]> = [[1, 10], [5, 50], [7, 80], [8, 87], [10, 100]];
+
+export function toScore(avg: number): number {
+  const x = Math.min(10, Math.max(1, avg));
+  for (let i = 1; i < CURVE.length; i++) {
+    const [a, fa] = CURVE[i - 1];
+    const [b, fb] = CURVE[i];
+    if (x <= b) return Math.round(fa + (fb - fa) * (x - a) / (b - a));
+  }
+  return 100;
+}
 
 /** 分項定義:順序就是 AI 輸出陣列的順序,改動要同步改 prompt.ts */
 export const FACE_ZONES = ["額頭", "鼻部", "左頰", "右頰", "眼周", "下巴"] as const;
@@ -130,7 +152,7 @@ export function computeScores(report: Record<string, unknown>): Scores | null {
     weighted += avg * norm;
   }
 
-  const to100 = (v: number | null) => (v === null ? null : Math.round(v * 10));
+  const to100 = (v: number | null) => (v === null ? null : toScore(v));
   const aiTotal = clampTotal(rawScores.total);
 
   return {
@@ -140,7 +162,7 @@ export function computeScores(report: Record<string, unknown>): Scores | null {
     eye: eye.items,
     breakdown: { face: to100(face.avg), tongue: to100(tongue.avg), eye: to100(eye.avg) },
     weights,
-    total: Math.min(100, Math.max(0, Math.round(weighted * 10))),
+    total: toScore(weighted),
     ...(aiTotal === null ? {} : { aiTotal }),
   };
 }
