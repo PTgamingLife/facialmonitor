@@ -65,14 +65,48 @@ async function downloadReport() {
   showToast('正在產生報告圖片…');
   try {
     const canvas = await html2canvas(el, { backgroundColor: '#F7F2EA', scale: 2 });
+    const dataUrl = canvas.toDataURL('image/png');
+    // LINE 內建瀏覽器與手機 App 內網頁會忽略 <a download>:點了沒反應、檔案也沒存,
+    // 卻照樣跳「已下載」。這些環境改成放大顯示圖片,讓使用者長按儲存。
+    if (isInAppOrMobile()) { showReportImage(dataUrl); return; }
     const link = document.createElement('a');
     link.download = `健康報告_${formatDate()}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.href = dataUrl;
     link.click();
     showToast('報告已下載！');
   } catch(e) {
     showToast('下載失敗，請截圖儲存');
   }
+}
+
+function isInAppOrMobile() {
+  if (window.liff?.isInClient?.()) return true;
+  return /Line\/|FBAN|FBAV|Instagram|iPhone|iPad|Android/i.test(navigator.userAgent);
+}
+
+/* 全螢幕顯示報告圖片,長按即可存到相簿;點背景或「關閉」離開 */
+function showReportImage(dataUrl) {
+  document.getElementById('report-image-overlay')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'report-image-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);' +
+    'display:flex;flex-direction:column;align-items:center;padding:16px;overflow-y:auto;';
+  const tip = document.createElement('div');
+  tip.textContent = '長按圖片 →「儲存影像」即可存到相簿';
+  tip.style.cssText = 'color:#fff;font-size:15px;margin:8px 0 12px;text-align:center;';
+  const img = document.createElement('img');
+  img.src = dataUrl;
+  img.alt = '健康報告';
+  img.style.cssText = 'max-width:100%;height:auto;border-radius:8px;' +
+    '-webkit-touch-callout:default;user-select:auto;';
+  const close = document.createElement('button');
+  close.textContent = '關閉';
+  close.style.cssText = 'margin:14px 0 8px;padding:10px 28px;border:0;border-radius:20px;' +
+    'background:#fff;color:#333;font-size:15px;';
+  close.onclick = () => ov.remove();
+  ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+  ov.append(tip, img, close);
+  document.body.appendChild(ov);
 }
 
 /* ── 幣數格線位置（10 顆/排，由左上往右下，100枚全部裝進 220×220） ── */
