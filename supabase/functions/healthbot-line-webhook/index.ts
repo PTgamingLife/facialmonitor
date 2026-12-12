@@ -35,6 +35,13 @@ import { liffUrl, welcomeCard, welcomeVideo } from "../_shared/welcome.ts";
 // 歡迎訊息與 liffUrl 移到 _shared/welcome.ts —— liff-auth 綁定完成時也要送同一份,
 // 各留一份就會漂移(改了文案只改一邊,新朋友依進入路徑收到不同訊息)。
 
+type RedeemResult = {
+  ok: boolean; error?: string; message?: string; credits_added?: number; credits?: number;
+};
+function redeem(code: string, userId: string) {
+  return rpc<RedeemResult>("rpc_redeem_health_code", { p_code: code, p_user_id: userId });
+}
+
 // ── 文字指令(先於 AI 比對) ────────────────────────────────
 async function handleCommand(u: LineUser, text: string): Promise<LineMessage | LineMessage[] | null> {
   const t = text.trim();
@@ -67,14 +74,22 @@ async function handleCommand(u: LineUser, text: string): Promise<LineMessage | L
     }
   }
 
-  // 兌換 1234567
-  const code = t.match(/^兌換\s*(\d{7})$/);
+  // 兌換 1234567 / 兌換 ILOVEMONGA
+  const code = t.match(/^兌換\s*(\d{7}|[A-Za-z0-9]{6,20})$/);
   if (code) {
     if (!u.sb_user_id) return await handlePostback(u, "bind_start", new URLSearchParams());
-    const r = await rpc<{ ok: boolean; message?: string; credits_added?: number; credits?: number }>(
-      "rpc_redeem_health_code", { p_code: code[1], p_user_id: u.sb_user_id });
+    const r = await redeem(code[1], u.sb_user_id);
     if (!r?.ok) return textMsg(`⚠️ ${r?.message ?? "兌換失敗。"}`);
     return textMsg(`✅ 已增加 ${r.credits_added} 次檢測,目前共 ${r.credits} 次。`);
+  }
+
+  // 直接打活動碼(例如 ILOVEMONGA)也能兌換。
+  // 只攔「整則就是一個英文開頭的單字」,而且碼不存在就放行給 AI ——
+  // 一般人打 "thanks" 之類的字不該被回「兌換碼無效」。
+  if (u.sb_user_id && /^[A-Za-z][A-Za-z0-9]{5,19}$/.test(t)) {
+    const r = await redeem(t, u.sb_user_id);
+    if (r?.ok) return textMsg(`✅ 已增加 ${r.credits_added} 次檢測,目前共 ${r.credits} 次。`);
+    if (r && (r.error === "used" || r.error === "expired")) return textMsg(`⚠️ ${r.message}`);
   }
   if (/^兌換$/.test(t)) {
     return textMsg("把兌換碼接在後面就行,例如:兌換 1234567");
