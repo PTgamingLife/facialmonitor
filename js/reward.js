@@ -68,7 +68,9 @@ async function loadReward() {
 
   <div class="card">
     <div class="card-title">幸運抽獎</div>
-    ${(prizes ?? []).length === 0
+    ${lot.paused
+      ? `<div class="hint-text">${escapeHtml(lot.paused_message || '增加獎項中⋯')}</div>`
+      : (prizes ?? []).length === 0
       ? '<div class="hint-text">獎品補貨中</div>'
       : (prizes ?? []).map(p => `
         <div class="hist-item" style="cursor:default">
@@ -129,6 +131,7 @@ async function openLotteryWheel() {
   const { data: lot, error } = await supabase.rpc('rpc_my_lottery_status');
   if (error || !lot) { showToast('抽獎資料載入失敗'); return; }
 
+  if (lot.paused) { showToast(lot.paused_message || '增加獎項中⋯'); return; }
   _wheelPrizes = lot.prizes ?? [];
   if (_wheelPrizes.length === 0) { showToast('獎品補貨中，晚點再來'); return; }
 
@@ -280,6 +283,7 @@ async function spinWheel() {
 async function maybeOfferFreeSpin() {
   if (!currentUser || window._demoMode) return;
   const { data } = await supabase.rpc('rpc_my_lottery_status');
+  if (data?.paused) return;   // 暫停中不推轉盤;券留著,恢復後再用
   if ((data?.free_tickets ?? 0) > 0) {
     showToast('🎁 首次檢測完成，送你一次免費抽獎！');
     window.setTimeout(openLotteryWheel, 1200);
