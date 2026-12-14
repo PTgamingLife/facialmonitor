@@ -460,7 +460,12 @@ async function handleSessionUser(session) {
       .from('sb_users')
       .insert({ auth_id: authUser.id, name, email, phone: email, credits: 0, total_used: 0 })
       .select().single();
-    if (error) { showToast('建立帳號失敗：' + (error.message ?? '請重試')); return; }
+    if (error) {
+      // 使用人數已滿時,資料庫 trigger 的錯誤訊息就是要給使用者看的那句字樣,原樣顯示
+      const full = (error.message ?? '').includes('使用人數');
+      showToast(full ? error.message : '建立帳號失敗：' + (error.message ?? '請重試'), full ? 6000 : undefined);
+      return;
+    }
     existing = newUser;
   }
 
