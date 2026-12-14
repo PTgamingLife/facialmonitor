@@ -158,7 +158,9 @@ Deno.serve(async (req) => {
   let sent = 0;
   let ok = true;
 
-  if (row.audience === "all") {
+  // all 而且名單是空的 = 沒有超額好友,照舊走 broadcast;
+  // 有超額好友時 audienceList 會給出有帳號的名單,改走下面的 multicast(見 _shared/audience.ts)
+  if (row.audience === "all" && targets.length === 0) {
     ok = await broadcast(messages);
     sent = ok ? estimated : 0;
   } else {

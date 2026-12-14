@@ -31,6 +31,7 @@ import {
 } from "./member.ts";
 import { adminConsoleCard, handlePostback, helpCard } from "./handlers.ts";
 import { liffUrl, welcomeCard, welcomeVideo } from "../_shared/welcome.ts";
+import { capacityFullMessage } from "../_shared/account.ts";
 
 // 歡迎訊息與 liffUrl 移到 _shared/welcome.ts —— liff-auth 綁定完成時也要送同一份,
 // 各留一份就會漂移(改了文案只改一邊,新朋友依進入路徑收到不同訊息)。
@@ -168,6 +169,19 @@ async function handleAi(u: LineUser, text: string, lineMessageId: string): Promi
   return textMsg(answer);
 }
 
+/**
+ * 使用人數上限:超額的人(名額滿了、還沒有帳號)不提供任何服務,
+ * 不論加好友、傳訊息、點選單,一律只回一句字樣。回 true = 已處理,呼叫端直接結束。
+ * 有帳號的人(sb_user_id 有值)不查資料庫,不多花一次來回。
+ */
+async function replyIfOverCapacity(u: LineUser, replyToken?: string): Promise<boolean> {
+  if (u.sb_user_id) return false;
+  const msg = await capacityFullMessage(u.line_user_id);
+  if (!msg) return false;
+  if (replyToken) await reply(replyToken, textMsg(msg));
+  return true;
+}
+
 // ── 事件分派 ───────────────────────────────────────────────
 async function handleEvent(event: Record<string, unknown>): Promise<void> {
   const source = event.source as { type?: string; userId?: string } | undefined;
@@ -209,6 +223,7 @@ async function handleEvent(event: Record<string, unknown>): Promise<void> {
     await patch("line_users", `line_user_id=eq.${encodeURIComponent(lineUserId)}`, {
       unfollowed_at: null,
     });
+    if (await replyIfOverCapacity(u, replyToken)) return;
     if (replyToken) {
       await reply(replyToken, [welcomeVideo(), welcomeCard(u.display_name ?? profile?.displayName)]);
     }
@@ -216,6 +231,7 @@ async function handleEvent(event: Record<string, unknown>): Promise<void> {
   }
 
   const u = await getOrCreateLineUser(lineUserId);
+  if (await replyIfOverCapacity(u, replyToken)) return;
 
   if (type === "postback") {
     const raw = (event.postback as { data?: string })?.data ?? "";

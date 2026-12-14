@@ -59,6 +59,33 @@ async function rpcCall(fn: string, body: Record<string, unknown>): Promise<numbe
   }
 }
 
+/**
+ * 使用人數上限(sb_service_limit,見 migration 20261214020000_account_cap)。
+ *
+ * 回傳要給使用者看的字樣 = 名額已滿、而且這個人還沒有帳號;回 null = 可以使用。
+ * 已經有帳號的人永遠回 null。
+ *
+ * 查詢本身失敗時放行(回 null):一時連不到資料庫,不該讓 100 個正式會員全部被擋。
+ * 真正擋人的最後一道是 sb_users 上的 trigger,滿額時建帳號一定失敗。
+ */
+export async function capacityFullMessage(sub: string): Promise<string | null> {
+  try {
+    const res = await rest("rpc/rpc_account_capacity", {
+      method: "POST",
+      body: JSON.stringify({ p_line_user_id: sub }),
+    });
+    if (!res.ok) {
+      console.error("rpc_account_capacity failed:", res.status, await res.text());
+      return null;
+    }
+    const out = await res.json() as { ok?: boolean; message?: string };
+    return out?.ok === false ? (out.message || "已超出使用人數，請接洽服務人員") : null;
+  } catch (err) {
+    console.error("rpc_account_capacity threw:", err);
+    return null;
+  }
+}
+
 /** LINE 不一定給得到真信箱,合成一組。同一個 sub 永遠得到同一組。 */
 export function syntheticEmail(sub: string): string {
   return `line.${sub.toLowerCase()}@line.local`;
@@ -122,6 +149,9 @@ export async function ensureAccount(
   const isNew = !user;
 
   if (!user) {
+    // 名額已滿就不建 —— 也不先建 auth 使用者,不然會留下沒有 sb_users 的孤兒帳號
+    if (await capacityFullMessage(sub)) return null;
+
     const authId = await createAuthUser(email, name, sub);
     if (!authId) return null;
 

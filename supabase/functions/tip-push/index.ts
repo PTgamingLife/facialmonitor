@@ -47,7 +47,8 @@ async function allFollowerRows(): Promise<Follower[]> {
   for (;;) {
     // 語氣存在 sb_users,靠 line_users.sb_user_id 的 FK 一起撈回來,
     // 不要為了三種語氣掃三次表。
-    let q = "select=line_user_id,sb_users(tone)&unfollowed_at=is.null"
+    // sb_user_id 有值 = 有帳號。超過使用人數上限的人拿不到帳號,不收推播。
+    let q = "select=line_user_id,sb_users(tone)&unfollowed_at=is.null&sb_user_id=not.is.null"
           + "&order=line_user_id.asc&limit=1000";
     if (cursor) q += `&line_user_id=gt.${encodeURIComponent(cursor)}`;
     const page = await select<Follower>("line_users", q);

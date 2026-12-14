@@ -20,7 +20,7 @@
 
 import { push } from "../_shared/line.ts";
 import { boundCard } from "../_shared/welcome.ts";
-import { ensureAccount, syntheticEmail } from "../_shared/account.ts";
+import { capacityFullMessage, ensureAccount, syntheticEmail } from "../_shared/account.ts";
 
 const LIFF_CHANNEL_ID = Deno.env.get("HEALTHBOT_LIFF_CHANNEL_ID") ?? "";
 const APP_ORIGIN = (Deno.env.get("HEALTHBOT_APP_ORIGIN") ?? "").replace(/\/$/, "");
@@ -122,6 +122,10 @@ Deno.serve(async (req) => {
   const sub = profile.sub;
   const name = (profile.name ?? "").trim() || "LINE 會員";
   const email = syntheticEmail(sub);
+
+  // 使用人數上限:名額滿了、這個人又還沒有帳號 → 不登入,網頁只顯示這句字樣
+  const full = await capacityFullMessage(sub);
+  if (full) return json({ ok: false, error: "capacity_full", message: full }, 403, origin);
 
   // 帳號可能已經在 follow 事件當下建好了(見 _shared/account.ts)。
   // 兩邊共用同一支,所以這裡拿到的一定是「有 auth 使用者」的那種帳號。
