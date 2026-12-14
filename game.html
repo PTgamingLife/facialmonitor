@@ -126,7 +126,7 @@ const FALLBACK = ['#4DA3E5','#0A7C7C','#5FD3D4','#2E86AB'];
 const colorOf = (name, i) => PRIZE_COLORS[name] ?? FALLBACK[i % FALLBACK.length];
 
 const sb = window.supabase.createClient(SB_URL, SB_ANON);
-let prizes = [], angle = 0, busy = false;
+let prizes = [], angle = 0, busy = false, paused = false;
 // cells[i] = 第 i 格是哪一種獎品(存 prizes 的 index)。洗過牌,
 // 不然 148 罐能量飲會連成一大塊,看起來就不像在抽。
 let cells = [];
@@ -229,6 +229,7 @@ function paintStatus(free, cost, points) {
 async function load(opts = {}) {
   const { data, error } = await sb.rpc('rpc_my_lottery_status');
   if (error || !data) { say('資料載入失敗，請關閉重開。', 'err'); return; }
+  if (data.paused) { showPaused(data.paused_message); return; }
   prizes = data.prizes ?? [];
   if (!prizes.length) { $('status').textContent = '獎品補貨中，晚點再來'; return; }
   buildCells();
@@ -236,8 +237,19 @@ async function load(opts = {}) {
   paintStatus(data.free_tickets ?? 0, data.cost ?? 100, data.points ?? 0);
 }
 
+// 抽獎暫停中(sb_lottery_control.paused):只留字樣與「我的獎品」。
+// 轉盤、圖例、抽獎鈕都收起來;有待領取的獎品就把「聯絡大天使兌獎」亮出來,
+// 已經抽中的人照常可以兌換。真正擋抽獎的是 rpc_draw_lottery,這裡只是畫面。
+function showPaused(msg) {
+  paused = true;
+  $('status').textContent = msg || '增加獎項中⋯';
+  // 用 .hidden class 不用 hidden 屬性 —— .btn 自帶 display,會蓋過 [hidden]
+  for (const el of [$('legend'), $('spin'), document.querySelector('.stage'),
+                    document.querySelector('.note')]) el?.classList.add('hidden');
+}
+
 async function spin() {
-  if (busy) return;
+  if (busy || paused) return;
   busy = true;
   const btn = $('spin');
   btn.disabled = true; btn.textContent = '抽獎中…';
@@ -309,6 +321,12 @@ async function loadMyPrizes() {
   const box = $('vault');
   if (!list.length) { box.hidden = true; return; }
   box.hidden = false;
+
+  // 暫停中沒有「抽完才出現」的兌獎鈕,有待領取的就直接亮出來
+  if (paused && list.some((w) => w.status !== 'claimed')) {
+    $('angel').href = ANGEL_URL;
+    $('angel').classList.remove('hidden');
+  }
 
   $('vault-list').innerHTML = list.map((w) => {
     const done = w.status === 'claimed';

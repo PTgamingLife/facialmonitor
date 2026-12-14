@@ -222,6 +222,7 @@ function openCodeModal() {
 async function maybeOfferFreeSpin() {
   try {
     const { data } = await supabase.rpc('rpc_my_lottery_status');
+    if (data?.paused) return;   // 抽獎暫停中不推轉盤;券留著,恢復後再用
     if ((data?.free_tickets ?? 0) <= 0) return;
     document.getElementById('free-spin-link').href = GAME_LIFF_URL;
     document.getElementById('free-spin-bar').style.display = 'block';

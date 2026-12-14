@@ -711,9 +711,10 @@ async function rewardShop(u: LineUser): Promise<LineMessage> {
   const mine = await rpc<{ ok: boolean; pending: number; prizes: MyPrize[] }>(
     "rpc_my_prizes", { p_user_id: u.sb_user_id });
 
-  const lot = await rpc<{ free_tickets: number }>(
+  const lot = await rpc<{ free_tickets: number; paused?: boolean; paused_message?: string }>(
     "rpc_my_lottery_status", { p_user_id: u.sb_user_id });
   const freeTickets = lot?.free_tickets ?? 0;
+  const paused = lot?.paused ?? false;
   const priceNote = freeTickets > 0
     ? `你有 ${freeTickets} 次免費抽獎機會,這次不扣點。`
     : `每抽 ${costDraw} 點,獎品依機率隨機抽出。`;
@@ -737,6 +738,17 @@ async function rewardShop(u: LineUser): Promise<LineMessage> {
       altText: "積點兌換",
     })),
   ];
+
+  // 抽獎暫停中(sb_lottery_control.paused):獎品卡全部換成一張「增加獎項中⋯」。
+  // 上面的「我的獎品(聯絡大天使兌獎)」與「積點兌換檢測」照常保留。
+  if (paused) {
+    bubbles.push(toBubble(infoCard({
+      title: `🎁 ${lot?.paused_message || "增加獎項中⋯"}`,
+      subtitle: "抽獎暫停中,積點先存著;已經抽中的獎品照常可以兌換。",
+      altText: lot?.paused_message || "增加獎項中⋯",
+    })));
+    return carousel(bubbles, "兌換與抽獎");
+  }
 
   for (const p of prizes) {
     bubbles.push(toBubble(infoCard({
@@ -932,8 +944,10 @@ export async function handlePostback(
       return await doRedeem(u, Math.max(1, Math.min(10, Number(params.get("n") ?? 1))));
 
     case "draw_confirm": {
-      const lot = await rpc<{ free_tickets: number; cost: number }>(
+      const lot = await rpc<{ free_tickets: number; cost: number; paused?: boolean; paused_message?: string }>(
         "rpc_my_lottery_status", { p_user_id: u.sb_user_id });
+      // 舊訊息裡的抽獎按鈕還按得到 —— 暫停中直接回字樣,不出確認卡
+      if (lot?.paused) return textMsg(`🎁 ${lot.paused_message || "增加獎項中⋯"}`);
       const free = lot?.free_tickets ?? 0;
       return confirmCard({
         title: "確認抽獎",
